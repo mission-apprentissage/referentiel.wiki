@@ -1,1 +1,2 @@
+- [Schémas simplifiés des collections](https://github.com/mission-apprentissage/referentiel/wiki/Schémas-simplifiés-des-collections)
 - [Procédure d'importation quotidienne](https://github.com/mission-apprentissage/referentiel/wiki/Procédure-d'importation-quotidienne)
