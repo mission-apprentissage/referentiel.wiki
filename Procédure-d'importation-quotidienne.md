@@ -1,27 +1,30 @@
-Rappel de la procédure d'importation et de collection de la base, avec les heures où sont lancées les scripts:
+Jobs tournant quotidiennement:
 
-- 3h `bash /opt/referentiel/cli.sh importAcce` (importation des données dans la collection `acce`)
-- 5h `bash /opt/referentiel/cli.sh import:tableau-de-bord` (altération de `reseaux` et `uai_potentiels` de `organismes`)
-- 5h30 `bash /opt/referentiel/cli.sh collect:catalogue` (altération de `nature`, `relations`, `contacts`, `diplomes`, `certifications`, `lieu_de_formation`, `anomalies`)
-- 6h `bash /opt/referentiel/cli.sh build`
-	1. Importation des données dans les collections: `cfd`, `datagouv`, `communes`
-	2. Importation des données dans la base `organismes`:
-		- `catalogue-etablissements` toute la base
-		- `sifa-ramsese` toute la base
-		- `datagouv` uniquement les organismes où `actionsDeFormationParApprentissage` est vrai
-	3. Altération des `uai_potentiels` des `organismes` avec `deca`, `catalogue-etablissements`, `sifa-ramsese`, `refea`, `onisep`, `onisep-structure`.
-	4. Altération des `uai_potentiels` et des `relations` des `organismes` avec `ideo2`.
-	5. Altération des `numero_declaration_activité` et flags `qualiopi` des `organismes` avec `datagouv`.
-	6. Altération des `organismes` avec la base `sirene` et le géoportail (`ban`):
-		- `adresse` (dont `academie`) et géocodage de l'adresse avec la `ban`
-		- `raison_sociale` depuis la dénomination SIRENE
-		- `enseigne` depuis l'enseigne SIRENE
-		- `siege_social` positionné selon le flag SIRENE
-		- `forme_juridique` établie depuis la base SIRENE
-		- `relations`: ajout d'une relation de type `entreprise` si l'établissement est actif 
-	7. Consolidation
-		- Suppression des données obsolètes dans chaque organisme, c'est-à-dire des données qui ont plus de 7 jours (`date_collecte`) dans les éléments suivants: `uai_potentiels`, `relations`, `contacts`, `diplomes`, `certifications`, `lieux_de_formation`, `reseaux`
-		- Suppression des organismes obsolètes: ceux qui ont plus de 7 jours (`_meta.date_dernier_import`) ou dont `etat_administratif` est "fermé" ou qui n'ont pas de `uai`.
-		- Application des altérations dans `modifications (siret, changements {})`
-	8. Altérations des `contacts` des `organismes` avec les données `acce`
-	9. Altérations des `email` des `contacts` des `organismes` avec les données `voeux-affelnet`
+```
+0  3 * * * bash /opt/referentiel/cli.sh importAcce
+0  5 * * * bash /opt/referentiel/cli.sh import:tableau-de-bord
+30 5 * * * bash /opt/referentiel/cli.sh collect:catalogue
+0  6 * * * bash /opt/referentiel/cli.sh build
+```
+
+En "éclatant" les opérations:
+
+1. [`importAcce/importAcce()`] Mise-à-jour de la collection `acce` à partir du site ACCE.
+2. [`import:tableau-de-bord/collectSources([createSource('tableau-de-bord')])`] Altération de la collection `organismes` (sélecteur `siret`) avec la méthode `stream()` de la source, champs: `uai_potentiels` et `reseaux`
+3. [`collect:catalogue/collectSources([createSource('catalogue', geoAdresseApi())])`] Altération de la collection `organismes` (sélecteur `siret`) avec la méthode `stream()` de la source, champs: `nature`, `relations`, `contacts`, `diplomes`, `certifications`, `lieux_de_formation`, `anomalie`. Utilisation de la collection `cfd` pour les diplômes. Utilisation de la collection `communes` et de la BAN (à travers `geoAdresseApi()`).
+4. [`build/importCFD()`] Mise-à-jour de la collection `cfd` à partir de la BCN
+5. [`build/importDatagouv()`] Mise-à-jour de la collection `datagouv` à partir de l'entrepôt de données LHEO
+6. [`build/importCommunes()`] Mise-à-jour de la collection `communes` à partir de la liste des communes de data.gouv.fr
+7. [`build/importOrganismes([createSource('catalogue-etablissements'), createSource('sifa-ramsese'), createSource('datagouv')])`] Importation dans la collection `organismes` des SIRET des organismes, avec la méthode `referentiel()` des sources. Lors de l'insertion, création de la structure de données d'un organisme.
+8. [`build/collectSources([createSource('deca')])]`] Altération de la collection `organismes` (sélecteur `siret`) avec la méthode `stream()` de la source, champs: `uai_potentiels`
+9. [`build/collectSources([createSource('catalogue-etablissements')])]`] Altération de la collection `organismes` (sélecteur `siret`) avec la méthode `stream()` de la source, champs: `uai_potentiels`
+10. [`build/collectSources([createSource('sifa-ramsese')])]`] Altération de la collection `organismes` (sélecteur `siret`) avec la méthode `stream()` de la source, champs: `uai_potentiels`
+11. [`build/collectSources([createSource('refea')])]`] Altération de la collection `organismes` (sélecteur `siret`) avec la méthode `stream()` de la source, champs: `uai_potentiels`
+12. [`build/collectSources([createSource('onisep')])]`] Altération de la collection `organismes` (sélecteur `siret`) avec la méthode `stream()` de la source, champs: `uai_potentiels`
+13. [`build/collectSources([createSource('onisep-structure')])]`] Altération de la collection `organismes` (sélecteur `siret`) avec la méthode `stream()` de la source, champs: `uai_potentiels`
+14. [`build/collectSources([createSource('ideo2')])]`] Altération de la collection `organismes` (sélecteur `siret`) avec la méthode `stream()` de la source, champs: `uai_potentiels`
+15. [`build/collectSources([createSource('datagouv')])]`] Altération de la collection `organismes` (sélecteur `siret`) avec la méthode `stream()` de la source, champs: `numero_declaration_activite`, `qualiopi`
+16. [`build/collectSources([createSource('sirene', geoAdresseApi())])]`] Altération de la collection `organismes` (sélecteur `siret`) avec la méthode `stream()` de la source, champs: `raison_sociale`, `etat_administratif`, `enseigne`, `siege_social`, `adresse`, `forme_juridique`, `relations`. Utilisation de la collection `communes` et de la BAN (à travers `geoAdresseApi()`).
+17. [`build/consolidate()`] Suppression des organismes obsolètes et application des modifications.
+18. [`build/collectSources([createSource('acce')])]`] Altération de la collection `organismes` (sélecteur `uai`) avec la méthode `stream()` de la source, champs: `contacts`
+19. [`build/collectSources([createSource('voeux-affelnet')])]`] Altération de la collection `organismes` (sélecteur `uai`) avec la méthode `stream()` de la source, champs: `contacts`
