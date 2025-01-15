@@ -28,3 +28,33 @@ En "éclatant" les opérations:
 17. [`build/consolidate()`] Suppression des organismes obsolètes et application des modifications.
 18. [`build/collectSources([createSource('acce')])]`] Altération de la collection `organismes` (sélecteur `uai`) avec la méthode `stream()` de la source, champs: `contacts`
 19. [`build/collectSources([createSource('voeux-affelnet')])]`] Altération de la collection `organismes` (sélecteur `uai`) avec la méthode `stream()` de la source, champs: `contacts`
+
+```
+ssh rofa.lheo.org # referentiel.apprentissage.onisep.fr
+sudo -s
+# Log du build quotidien: /var/log/cron.log
+bash /opt/referentiel/cli.sh importAcce
+bash /opt/referentiel/cli.sh import:tableau-de-bord
+bash /opt/referentiel/cli.sh collect:catalogue
+# bash /opt/referentiel/cli.sh build
+# | |
+# V V
+bash /opt/referentiel/cli.sh importCFD
+bash /opt/referentiel/cli.sh importDatagouv
+bash /opt/referentiel/cli.sh importCommunes
+bash /opt/referentiel/cli.sh importOrganismes catalogue-etablissements
+bash /opt/referentiel/cli.sh importOrganismes sifa-ramsese
+bash /opt/referentiel/cli.sh importOrganismes datagouv
+bash /opt/referentiel/cli.sh collectSources deca
+bash /opt/referentiel/cli.sh collectSources catalogue-etablissements
+bash /opt/referentiel/cli.sh collectSources sifa-ramsese
+bash /opt/referentiel/cli.sh collectSources refea
+bash /opt/referentiel/cli.sh collectSources ideo2
+bash /opt/referentiel/cli.sh collectSources onisep
+bash /opt/referentiel/cli.sh collectSources onisep-structure
+bash /opt/referentiel/cli.sh collectSources datagouv
+bash /opt/referentiel/cli.sh collectSources sirene  # <-- passe qui plante
+bash /opt/referentiel/cli.sh consolidate
+bash /opt/referentiel/cli.sh acce
+bash /opt/referentiel/cli.sh voeux-affelnet
+```
