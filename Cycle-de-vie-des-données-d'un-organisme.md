@@ -30,9 +30,9 @@ Si il existe dans l'une ou plusieurs de ces sources, il est ajouté avec la stru
 
 Si il y a plusieurs sources avec cet organisme, chaque source est ajoutée dans `referentiels`, et la date `_meta.date_dernier_import` est mise à jour.
 
-## Processus de suppression
+## Processus de suppression d'un organisme
 
-Tous les jours, un appel à la fonction `consolidate()` (lancée par `cron` sur le système), avec évincer des organismes considérés obsolètes avec la fonction suivante (dans [consolidate.js](https://github.com/mission-apprentissage/referentiel/server/src/jobs/consolidate.js)):
+Tous les jours, un appel à la fonction `consolidate()` (lancée par `cron` sur le système), avec évincer des organismes considérés obsolètes avec la fonction suivante (dans [consolidate.js](https://github.com/mission-apprentissage/referentiel/tree/main/server/src/jobs/consolidate.js)):
 
 ```javascript
 async function removeObsoleteOrganismes() {
@@ -45,3 +45,8 @@ async function removeObsoleteOrganismes() {
   return deletedCount;
 }
 ```
+
+La variable `importDate` contient la date la plus récente où un organisme a été importé/modifié (i.e. le max de tous les `_meta.date_dernier_import`). `getObsolescenceDate(importDate)` va retrancher 7 jours à `importDate`. On va donc évincer les organismes de la collection `organismes` de la base qui remplissent les deux conditions suivantes:
+
+- la date de dernier import de cet organisme est supérieure à 7 jours par rapport à la date de dernier import global
+- l'état administratif de cet organisme est fermé où est actif mais sans UAI attribué
