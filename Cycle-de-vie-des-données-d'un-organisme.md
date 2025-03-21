@@ -30,3 +30,18 @@ Si il existe dans l'une ou plusieurs de ces sources, il est ajouté avec la stru
 
 Si il y a plusieurs sources avec cet organisme, chaque source est ajoutée dans `referentiels`, et la date `_meta.date_dernier_import` est mise à jour.
 
+## Processus de suppression
+
+Tous les jours, un appel à la fonction `consolidate()` (lancée par `cron` sur le système), avec évincer des organismes considérés obsolètes avec la fonction suivante (dans [consolidate.js](https://github.com/mission-apprentissage/referentiel/server/src/jobs/consolidate.js)):
+
+```javascript
+async function removeObsoleteOrganismes() {
+  const importDate = await getLatestImportDate();
+  const { deletedCount } = await dbCollection("organismes").deleteMany({
+    "_meta.date_dernier_import": { $lt: getObsolescenceDate(importDate) },
+    "$or": [{ etat_administratif: "fermé" }, { etat_administratif: "actif", uai: { $exists: false } }],
+  });
+
+  return deletedCount;
+}
+```
